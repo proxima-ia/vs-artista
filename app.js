@@ -172,6 +172,7 @@
   var bar = document.getElementById('bar');
   var heroImg = document.querySelector('.hero__media img');
   var gview = document.querySelector('.galeria__viewport');
+  var gsticky = document.querySelector('.galeria__sticky');
   var legado = document.querySelector('.legado');
   var legadoImgs = [].slice.call(document.querySelectorAll('.legado__img'));
   var legadoFrame = document.querySelector('.legado__frame');
@@ -187,7 +188,7 @@
 
     if (galeria && track && gview) {
       var rect = galeria.getBoundingClientRect();
-      var total = galeria.offsetHeight - vh;
+      var total = galeria.offsetHeight - (gsticky ? gsticky.offsetHeight : vh);
       var p = clamp(-rect.top / (total || 1), 0, 1);
       var dist = Math.max(0, track.scrollWidth - gview.clientWidth);
       track.style.transform = 'translate3d(' + (-p * dist) + 'px,0,0)';
@@ -213,7 +214,7 @@
   function snapGaleria() {
     if (!galeria || !track || !gview || wide.matches) return;
     var docTop = galeria.getBoundingClientRect().top + window.scrollY;
-    var total = galeria.offsetHeight - window.innerHeight;
+    var total = galeria.offsetHeight - (gsticky ? gsticky.offsetHeight : window.innerHeight);
     if (total <= 0) return;
     var raw = (window.scrollY - docTop) / total;
     if (raw < -0.001 || raw > 1.001) return;
@@ -245,9 +246,16 @@
 
   function galeriaSize() {
     if (!galeria) return;
-    if (wide.matches || !track || !gview) { galeria.style.height = ''; return; }
+    if (wide.matches || !track || !gview) { galeria.style.height = ''; if (track) { track.style.paddingLeft = ''; track.style.removeProperty('--pad'); } return; }
+    var card = track.querySelector('.card');
+    if (card) {
+      var pad = Math.max(0, Math.round((gview.clientWidth - card.getBoundingClientRect().width) / 2));
+      track.style.paddingLeft = pad + 'px';
+      track.style.setProperty('--pad', pad + 'px');
+    }
     var dist = Math.max(0, track.scrollWidth - gview.clientWidth);
-    galeria.style.height = Math.round(window.innerHeight + dist) + 'px';
+    var sh = gsticky ? gsticky.offsetHeight : window.innerHeight;
+    galeria.style.height = Math.round(sh + dist) + 'px';
   }
 
   function onScroll() {
