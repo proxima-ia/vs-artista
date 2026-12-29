@@ -250,7 +250,7 @@ a{color:inherit;text-decoration:none}
   .galeria{height:auto}
   .galeria__sticky{position:relative;height:auto;padding:clamp(70px,10vh,110px) 0 40px}
   .galeria__head{flex-direction:column;align-items:flex-start;gap:14px}
-  .galeria__hint{display:none}
+  .galeria__head .galeria__hint[aria-hidden]{display:none}
   .galeria__viewport{overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
     scrollbar-width:none;padding-bottom:8px}
   .galeria__viewport::-webkit-scrollbar{display:none}
@@ -281,6 +281,7 @@ a{color:inherit;text-decoration:none}
 .jog__block{margin-bottom:clamp(56px,9vh,110px)}
 .jog__hero{margin:0;position:relative;overflow:hidden;background:#141416}
 .jog__hero img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 45%}
+.jog__hero.jog__hero--retrato img{aspect-ratio:3/4;object-position:50% 50%}
 .jog__hero figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px clamp(20px,5vw,64px);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,241,234,.85);background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .jog__pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2vw,26px)}
 .jog__fig{margin:0;position:relative;overflow:hidden;background:#141416}
