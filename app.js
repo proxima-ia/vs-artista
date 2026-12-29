@@ -118,8 +118,7 @@
         var span = legado.offsetHeight - vh;
         lp = clamp(-lr.top / (span || 1), 0, 0.999);
       } else {
-        var fr = legadoFrame.getBoundingClientRect();
-        lp = clamp((vh - fr.top) / (vh + fr.height), 0, 0.999);
+        return;
       }
       var idx = Math.min(legadoImgs.length - 1, Math.floor(lp * legadoImgs.length));
       legadoImgs.forEach(function (im, i) { im.classList.toggle('is-on', i === idx); });
@@ -132,4 +131,22 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   frame();
+
+  /* ---------- celular: as pinturas do Senna alternam enquanto a seção está na tela ---------- */
+  if (legadoFrame && legadoImgs.length > 1 && !reduced) {
+    var cycling = false;
+    var ci = 0;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { cycling = e.isIntersecting; });
+      }, { threshold: 0.35 }).observe(legadoFrame);
+    } else {
+      cycling = true;
+    }
+    setInterval(function () {
+      if (!cycling || window.matchMedia('(min-width: 821px)').matches) return;
+      ci = (ci + 1) % legadoImgs.length;
+      legadoImgs.forEach(function (im, i) { im.classList.toggle('is-on', i === ci); });
+    }, 2800);
+  }
 })();
