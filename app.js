@@ -125,11 +125,53 @@
     });
   }
 
+  /* ---------- numeros que sobem ate o valor certo ---------- */
+  var statNums = [].slice.call(document.querySelectorAll('.stats b[data-count]'));
+  var statsList = document.querySelector('.stats');
+  var statState = 0;
+
+  function statRender(el, v) {
+    var prefix = el.getAttribute('data-prefix') || '';
+    var suffix = el.getAttribute('data-suffix') || '';
+    el.innerHTML = prefix + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (suffix ? '<span>' + suffix + '</span>' : '');
+  }
+  function statRun(el, delay) {
+    var target = parseInt(el.getAttribute('data-count'), 10) || 0;
+    if (reduced) { statRender(el, target); return; }
+    statRender(el, 0);
+    setTimeout(function () {
+      var t0 = null, dur = 2000;
+      requestAnimationFrame(function tick(now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / dur);
+        var e = 1 - Math.pow(1 - p, 3);
+        statRender(el, p < 1 ? Math.round(target * e) : target);
+        if (p < 1) requestAnimationFrame(tick);
+      });
+    }, delay);
+  }
+  function statPlay() { statNums.forEach(function (el, i) { statRun(el, i * 120); }); }
+  function statReset() { statNums.forEach(function (el) { statRender(el, 0); }); }
+
+  if (statNums.length) {
+    if ('IntersectionObserver' in window && statsList) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          if (en.isIntersecting && statState === 0) { statState = 1; statPlay(); }
+          else if (!en.isIntersecting && statState === 1) { statState = 0; statReset(); }
+        });
+      }, { threshold: 0.2 }).observe(statsList);
+    } else {
+      statNums.forEach(function (el) { statRender(el, parseInt(el.getAttribute('data-count'), 10) || 0); });
+    }
+  }
+
   /* ---------- scroll cinematográfico ---------- */
   var galeria = document.querySelector('.galeria');
   var track = document.getElementById('track');
   var bar = document.getElementById('bar');
   var heroImg = document.querySelector('.hero__media img');
+  var gview = document.querySelector('.galeria__viewport');
   var legado = document.querySelector('.legado');
   var legadoImgs = [].slice.call(document.querySelectorAll('.legado__img'));
   var legadoFrame = document.querySelector('.legado__frame');
@@ -143,11 +185,11 @@
     var y = window.scrollY;
     var vh = window.innerHeight;
 
-    if (galeria && track && wide.matches) {
+    if (galeria && track && gview) {
       var rect = galeria.getBoundingClientRect();
       var total = galeria.offsetHeight - vh;
       var p = clamp(-rect.top / (total || 1), 0, 1);
-      var dist = Math.max(0, track.scrollWidth - window.innerWidth + 40);
+      var dist = Math.max(0, track.scrollWidth - gview.clientWidth);
       track.style.transform = 'translate3d(' + (-p * dist) + 'px,0,0)';
       if (bar) bar.style.transform = 'scaleX(' + p + ')';
     }
@@ -166,11 +208,56 @@
     }
   }
 
+  /* ---------- celular: a galeria descansa sempre com um quadro inteiro ---------- */
+  var snapT = null, touching = false;
+  function snapGaleria() {
+    if (!galeria || !track || !gview || wide.matches) return;
+    var docTop = galeria.getBoundingClientRect().top + window.scrollY;
+    var total = galeria.offsetHeight - window.innerHeight;
+    if (total <= 0) return;
+    var raw = (window.scrollY - docTop) / total;
+    if (raw < -0.001 || raw > 1.001) return;
+    var box = gview.getBoundingClientRect();
+    var meio = box.left + box.width / 2;
+    var cards = track.querySelectorAll('.card');
+    if (cards.length < 2) return;
+    var off = 0, best = Infinity;
+    for (var i = 0; i < cards.length; i++) {
+      var r = cards[i].getBoundingClientRect();
+      var d = r.left + r.width / 2 - meio;
+      if (Math.abs(d) < best) { best = Math.abs(d); off = d; }
+    }
+    if (!(best > 2)) return;
+    var top = Math.round(window.scrollY + off);
+    top = Math.max(docTop, Math.min(docTop + total, top));
+    window.scrollTo({ top: top, behavior: 'smooth' });
+  }
+  function queueSnap() {
+    if (wide.matches || touching) return;
+    if (snapT) clearTimeout(snapT);
+    snapT = setTimeout(snapGaleria, 220);
+  }
+  if (galeria && track && gview) {
+    galeria.addEventListener('touchstart', function () { touching = true; if (snapT) clearTimeout(snapT); }, { passive: true });
+    galeria.addEventListener('touchend', function () { touching = false; queueSnap(); }, { passive: true });
+    window.addEventListener('scroll', queueSnap, { passive: true });
+  }
+
+  function galeriaSize() {
+    if (!galeria) return;
+    if (wide.matches || !track || !gview) { galeria.style.height = ''; return; }
+    var dist = Math.max(0, track.scrollWidth - gview.clientWidth);
+    galeria.style.height = Math.round(window.innerHeight + dist) + 'px';
+  }
+
   function onScroll() {
     if (!ticking) { ticking = true; requestAnimationFrame(frame); }
   }
+  function onResize() { galeriaSize(); onScroll(); }
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
+  window.addEventListener('resize', onResize);
+  window.addEventListener('load', onResize);
+  galeriaSize();
   frame();
 
   /* ---------- celular: as pinturas do Senna alternam enquanto a seção está na tela ---------- */
