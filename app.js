@@ -79,6 +79,52 @@
     setTimeout(function () { window.scrollTo({top:target,behavior:'instant'}); }, noIntro ? 350 : 2500);
   }
 
+
+  /* ---------- hero: movimento contínuo (ken burns) + parallax ---------- */
+  var heroSection = document.getElementById('hero');
+  var heroImgEl = document.querySelector('.hero__media img');
+  var heroContent = document.querySelector('.hero__content');
+  var heroT0 = 0, heroOn = false;
+
+  function heroTick(now) {
+    if (!heroOn || reduced || !heroImgEl) { heroOn = false; return; }
+    if (!body.classList.contains('is-ready')) { requestAnimationFrame(heroTick); return; }
+    if (!heroT0) heroT0 = now;
+    var t = (now - heroT0) / 1000;
+    var vh = window.innerHeight || 1;
+    var h = clamp(window.scrollY / vh, 0, 1.2);
+    var enter = Math.max(0, 1 - t / 2.8); enter = enter * enter;
+    var kb = Math.sin(t / 2.6), kb2 = Math.cos(t / 5.1);
+    var scale = 1.045 + kb * 0.028 + enter * 0.035 + h * 0.045;
+    var ty = kb2 * 7 + h * 62;
+    var tx = kb * 8;
+    heroImgEl.style.transform = 'scale(' + scale.toFixed(4) + ') translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0)';
+    if (heroContent) {
+      heroContent.style.transform = 'translate3d(0,' + (h * 34).toFixed(1) + 'px,0)';
+      heroContent.style.opacity = Math.max(0, 1 - h * 0.35).toFixed(3);
+    }
+    requestAnimationFrame(heroTick);
+  }
+
+  function heroStart() {
+    if (heroOn || reduced || !heroImgEl) return;
+    heroOn = true;
+    requestAnimationFrame(heroTick);
+  }
+
+  if (heroImgEl && !reduced) {
+    if ('IntersectionObserver' in window && heroSection) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { heroStart(); } else { heroOn = false; } });
+      }, { threshold: 0 }).observe(heroSection);
+    } else {
+      heroStart();
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { heroOn = false; } else { heroStart(); }
+    });
+  }
+
   /* ---------- scroll cinematográfico ---------- */
   var galeria = document.querySelector('.galeria');
   var track = document.getElementById('track');
@@ -96,11 +142,6 @@
     ticking = false;
     var y = window.scrollY;
     var vh = window.innerHeight;
-
-    if (heroImg && !reduced) {
-      var h = clamp(y / vh, 0, 1.2);
-      heroImg.style.transform = 'scale(' + (1.06 + h * 0.05) + ') translateY(' + (h * 46) + 'px)';
-    }
 
     if (galeria && track && wide.matches) {
       var rect = galeria.getBoundingClientRect();
