@@ -86,6 +86,7 @@
   var heroImg = document.querySelector('.hero__media img');
   var legado = document.querySelector('.legado');
   var legadoImgs = [].slice.call(document.querySelectorAll('.legado__img'));
+  var legadoFrame = document.querySelector('.legado__frame');
   var wide = window.matchMedia('(min-width: 821px)');
   var ticking = false;
 
@@ -111,9 +112,15 @@
     }
 
     if (legado && legadoImgs.length && !reduced) {
-      var lr = legado.getBoundingClientRect();
-      var span = legado.offsetHeight - vh;
-      var lp = clamp(-lr.top / (span || 1), 0, 0.999);
+      var lp;
+      if (wide.matches) {
+        var lr = legado.getBoundingClientRect();
+        var span = legado.offsetHeight - vh;
+        lp = clamp(-lr.top / (span || 1), 0, 0.999);
+      } else {
+        var fr = legadoFrame.getBoundingClientRect();
+        lp = clamp((vh - fr.top) / (vh + fr.height), 0, 0.999);
+      }
       var idx = Math.min(legadoImgs.length - 1, Math.floor(lp * legadoImgs.length));
       legadoImgs.forEach(function (im, i) { im.classList.toggle('is-on', i === idx); });
     }
